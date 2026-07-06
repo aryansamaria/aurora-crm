@@ -1,10 +1,11 @@
 """Password hashing, JWT tokens, and cryptographic helpers."""
+
 from __future__ import annotations
 
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import pyotp
@@ -43,7 +44,7 @@ def create_token(
     extra_claims: dict[str, Any] | None = None,
     expires_delta: timedelta | None = None,
 ) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (expires_delta or _EXPIRY[token_type])
     payload: dict[str, Any] = {
         "sub": str(subject),

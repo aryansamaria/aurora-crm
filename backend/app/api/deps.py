@@ -1,4 +1,5 @@
 """FastAPI dependencies: DB session, current user, active org, RBAC guards."""
+
 from __future__ import annotations
 
 import uuid
@@ -15,7 +16,7 @@ from app.core.exceptions import AuthenticationError, PermissionDeniedError
 from app.core.permissions import ROLE_PERMISSIONS
 from app.core.security import JWTError, decode_token
 from app.models.enums import MembershipStatus, SystemRole
-from app.models.identity import Membership, Organization, Role, User
+from app.models.identity import Membership, Role, User
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -43,9 +44,7 @@ class AuthContext:
         return self.user.is_superuser or perm in self.permissions
 
 
-async def _resolve_permissions(
-    db: AsyncSession, membership: Membership | None
-) -> set[str]:
+async def _resolve_permissions(db: AsyncSession, membership: Membership | None) -> set[str]:
     if membership is None or membership.role_id is None:
         return set()
     role = await db.get(Role, membership.role_id)

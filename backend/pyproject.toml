@@ -52,6 +52,10 @@ target-version = "py311"
 select = ["E", "F", "I", "N", "UP", "B", "C4", "SIM", "ASYNC"]
 ignore = ["B008", "N805"]
 
+[tool.ruff.lint.per-file-ignores]
+# Settings expose UPPERCASE computed properties mirroring env var names.
+"app/core/config.py" = ["N802"]
+
 [tool.mypy]
 python_version = "3.11"
 plugins = ["pydantic.mypy"]

@@ -1,4 +1,5 @@
 """Reusable ORM mixins for tenant scoping and ownership."""
+
 from __future__ import annotations
 
 import uuid

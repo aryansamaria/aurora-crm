@@ -1,4 +1,5 @@
 """Application configuration loaded from environment variables."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
     # --- App ---
     ENVIRONMENT: Literal["local", "development", "staging", "production"] = "local"
     DEBUG: bool = True
+    TESTING: bool = False
     PROJECT_NAME: str = "Aurora CRM"
     API_V1_PREFIX: str = "/api/v1"
     SERVER_HOST: str = "http://localhost:8000"

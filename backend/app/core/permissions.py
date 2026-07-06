@@ -1,4 +1,5 @@
 """RBAC permission catalog and default system-role permission maps."""
+
 from __future__ import annotations
 
 from app.models.enums import SystemRole
@@ -46,17 +47,36 @@ PERMISSIONS: dict[str, str] = {
 ALL_PERMISSIONS = set(PERMISSIONS.keys())
 
 _READ = {
-    "leads:read", "contacts:read", "companies:read", "opportunities:read",
-    "activities:read", "products:read", "quotes:read", "reports:read",
+    "leads:read",
+    "contacts:read",
+    "companies:read",
+    "opportunities:read",
+    "activities:read",
+    "products:read",
+    "quotes:read",
+    "reports:read",
 }
 _WRITE = _READ | {
-    "leads:write", "contacts:write", "companies:write", "opportunities:write",
-    "activities:write", "quotes:write", "orders:write", "invoices:write",
-    "data:export", "data:import",
+    "leads:write",
+    "contacts:write",
+    "companies:write",
+    "opportunities:write",
+    "activities:write",
+    "quotes:write",
+    "orders:write",
+    "invoices:write",
+    "data:export",
+    "data:import",
 }
 _MANAGER = _WRITE | {
-    "leads:delete", "contacts:delete", "companies:delete", "opportunities:delete",
-    "pipelines:manage", "products:write", "workflows:manage", "webforms:manage",
+    "leads:delete",
+    "contacts:delete",
+    "companies:delete",
+    "opportunities:delete",
+    "pipelines:manage",
+    "products:write",
+    "workflows:manage",
+    "webforms:manage",
 }
 
 ROLE_PERMISSIONS: dict[SystemRole, set[str]] = {

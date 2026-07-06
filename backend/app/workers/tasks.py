@@ -1,10 +1,11 @@
 """Celery tasks: webhook delivery, automation execution, scheduled jobs."""
+
 from __future__ import annotations
 
 import hashlib
 import hmac
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from sqlalchemy import select
@@ -29,9 +30,7 @@ def deliver_webhook(self, delivery_id: str) -> dict:  # type: ignore[no-untyped-
             return {"status": "inactive"}
 
         body = json.dumps(delivery.payload, default=str)
-        signature = hmac.new(
-            webhook.secret.encode(), body.encode(), hashlib.sha256
-        ).hexdigest()
+        signature = hmac.new(webhook.secret.encode(), body.encode(), hashlib.sha256).hexdigest()
         delivery.attempts += 1
         try:
             resp = httpx.post(
@@ -86,7 +85,7 @@ def process_due_activities() -> dict:
     from app.models.crm import Activity
     from app.models.enums import ActivityStatus
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with worker_session() as db:
         stmt = select(Activity).where(
             Activity.status == ActivityStatus.PLANNED,
@@ -107,9 +106,7 @@ def refresh_lead_scores() -> dict:
     from app.services.lead import LeadService
 
     with worker_session() as db:
-        stmt = select(Lead).where(
-            Lead.status != LeadStatus.CONVERTED, Lead.deleted_at.is_(None)
-        )
+        stmt = select(Lead).where(Lead.status != LeadStatus.CONVERTED, Lead.deleted_at.is_(None))
         leads = list(db.execute(stmt).scalars().all())
         svc = LeadService(db)  # type: ignore[arg-type]
         for lead in leads:

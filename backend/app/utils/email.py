@@ -3,6 +3,7 @@
 In production, `send_email` is enqueued via Celery; the actual SMTP dispatch runs
 in the worker. In tests/local it sends synchronously to Mailhog.
 """
+
 from __future__ import annotations
 
 import smtplib

@@ -1,4 +1,5 @@
 """Automation workflows, webhooks, web forms, and their run/delivery records."""
+
 from __future__ import annotations
 
 import uuid
@@ -31,7 +32,7 @@ class Workflow(Base, OrgScopedMixin):
     run_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    runs: Mapped[list["WorkflowRun"]] = relationship(
+    runs: Mapped[list[WorkflowRun]] = relationship(
         back_populates="workflow", cascade="all, delete-orphan"
     )
 
@@ -54,7 +55,7 @@ class WorkflowRun(Base, UUIDMixin, TimestampMixin):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    workflow: Mapped["Workflow"] = relationship(back_populates="runs")
+    workflow: Mapped[Workflow] = relationship(back_populates="runs")
 
 
 class Webhook(Base, OrgScopedMixin):
@@ -66,7 +67,7 @@ class Webhook(Base, OrgScopedMixin):
     events: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    deliveries: Mapped[list["WebhookDelivery"]] = relationship(
+    deliveries: Mapped[list[WebhookDelivery]] = relationship(
         back_populates="webhook", cascade="all, delete-orphan"
     )
 
@@ -84,7 +85,7 @@ class WebhookDelivery(Base, UUIDMixin, TimestampMixin):
     success: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    webhook: Mapped["Webhook"] = relationship(back_populates="deliveries")
+    webhook: Mapped[Webhook] = relationship(back_populates="deliveries")
 
 
 class WebForm(Base, OrgScopedMixin):

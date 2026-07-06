@@ -3,6 +3,7 @@
 Kept best-effort and non-fatal so a delivery/automation failure never breaks the
 originating request. Actual HTTP delivery and workflow execution run in Celery.
 """
+
 from __future__ import annotations
 
 import uuid

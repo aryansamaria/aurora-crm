@@ -1,9 +1,8 @@
 """Lead endpoints: CRUD plus conversion and scoring."""
+
 from __future__ import annotations
 
 import uuid
-
-from fastapi import APIRouter
 
 from app.api.crud_factory import build_crud_router
 from app.api.deps import DbSession, OrgAuth, require_permissions
@@ -67,8 +66,12 @@ async def convert_lead(
         actor_id=ctx.user.id,
     )
     await AuditService(db).record(
-        action=AuditAction.UPDATE, actor_id=ctx.user.id, actor_email=ctx.user.email,
-        organization_id=ctx.organization_id, entity_type="lead", entity_id=lead.id,
+        action=AuditAction.UPDATE,
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        organization_id=ctx.organization_id,
+        entity_type="lead",
+        entity_id=lead.id,
         summary="Converted lead to contact/opportunity",
     )
     return LeadConvertResult(

@@ -1,10 +1,11 @@
 """Shared Pydantic schemas: pagination, query params, generic envelopes."""
+
 import uuid
 from datetime import datetime
 from typing import Annotated, Generic, TypeVar
 
 from fastapi import Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.core.config import settings
 
@@ -56,7 +57,9 @@ class PaginationParams:
     def __init__(
         self,
         page: Annotated[int, Query(ge=1)] = 1,
-        page_size: Annotated[int, Query(ge=1, le=settings.MAX_PAGE_SIZE)] = settings.DEFAULT_PAGE_SIZE,
+        page_size: Annotated[
+            int, Query(ge=1, le=settings.MAX_PAGE_SIZE)
+        ] = settings.DEFAULT_PAGE_SIZE,
         sort: Annotated[str | None, Query(description="Field name; prefix with - for desc")] = None,
         q: Annotated[str | None, Query(description="Full-text search term")] = None,
     ) -> None:

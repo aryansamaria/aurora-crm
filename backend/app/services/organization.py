@@ -1,4 +1,5 @@
 """Organization provisioning and membership management."""
+
 from __future__ import annotations
 
 import uuid
@@ -7,7 +8,7 @@ from slugify import slugify
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import NotFoundError
 from app.core.permissions import ROLE_DESCRIPTIONS, ROLE_PERMISSIONS
 from app.models.crm import LostReason, Pipeline, Stage
 from app.models.enums import MembershipStatus, SystemRole

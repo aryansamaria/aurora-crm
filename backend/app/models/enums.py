@@ -1,4 +1,5 @@
 """Enumerations used across the domain model (stored as SQL enums / strings)."""
+
 from __future__ import annotations
 
 import enum

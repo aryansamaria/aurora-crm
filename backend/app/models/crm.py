@@ -1,4 +1,5 @@
 """Core CRM entities: companies, contacts, leads, pipelines, opportunities, activities."""
+
 from __future__ import annotations
 
 import uuid
@@ -21,7 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base, TimestampMixin, UUIDMixin
+from app.core.database import Base
 from app.models.enums import (
     ActivityStatus,
     ActivityType,
@@ -58,7 +59,7 @@ class Company(Base, OrgScopedMixin, OwnedMixin):
     twitter_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     custom_fields: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
-    contacts: Mapped[list["Contact"]] = relationship(back_populates="company")
+    contacts: Mapped[list[Contact]] = relationship(back_populates="company")
 
 
 class Contact(Base, OrgScopedMixin, OwnedMixin):
@@ -76,7 +77,10 @@ class Contact(Base, OrgScopedMixin, OwnedMixin):
     job_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     department: Mapped[str | None] = mapped_column(String(120), nullable=True)
     company_id: Mapped[uuid.UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -92,7 +96,7 @@ class Contact(Base, OrgScopedMixin, OwnedMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     custom_fields: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
-    company: Mapped["Company | None"] = relationship(back_populates="contacts")
+    company: Mapped[Company | None] = relationship(back_populates="contacts")
 
     @property
     def full_name(self) -> str:
@@ -108,7 +112,7 @@ class Pipeline(Base, OrgScopedMixin):
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    stages: Mapped[list["Stage"]] = relationship(
+    stages: Mapped[list[Stage]] = relationship(
         back_populates="pipeline",
         cascade="all, delete-orphan",
         order_by="Stage.position",
@@ -129,7 +133,7 @@ class Stage(Base, OrgScopedMixin):
     is_won: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_lost: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    pipeline: Mapped["Pipeline"] = relationship(back_populates="stages")
+    pipeline: Mapped[Pipeline] = relationship(back_populates="stages")
 
 
 class LostReason(Base, OrgScopedMixin):
@@ -215,7 +219,7 @@ class Opportunity(Base, OrgScopedMixin, OwnedMixin):
     win_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     custom_fields: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
-    stage: Mapped["Stage"] = relationship(lazy="selectin")
+    stage: Mapped[Stage] = relationship(lazy="selectin")
 
     @property
     def expected_revenue(self) -> Decimal:

@@ -1,10 +1,11 @@
 """Activity endpoints: CRUD plus complete and calendar/agenda views."""
+
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Query
+from fastapi import Query
 from sqlalchemy import select
 
 from app.api.crud_factory import build_crud_router
@@ -26,30 +27,39 @@ router = build_crud_router(
     delete_perm="activities:write",
     searchable_fields=("subject", "notes", "location"),
     sortable_fields=("due_at", "created_at", "updated_at"),
-    filter_fields=("type", "status", "priority", "owner_id", "contact_id", "opportunity_id", "related_type", "related_id"),
+    filter_fields=(
+        "type",
+        "status",
+        "priority",
+        "owner_id",
+        "contact_id",
+        "opportunity_id",
+        "related_type",
+        "related_id",
+    ),
     default_sort="due_at",
 )
 
 
 @router.post(
-    "/{activity_id}/complete", response_model=ActivityOut,
+    "/{activity_id}/complete",
+    response_model=ActivityOut,
     dependencies=[require_permissions("activities:write")],
 )
 async def complete_activity(activity_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> ActivityOut:
-    from datetime import timezone
-
     act = await db.get(Activity, activity_id)
     if act is None or act.organization_id != ctx.organization_id or act.deleted_at is not None:
         raise NotFoundError("Activity not found")
     act.status = ActivityStatus.DONE
-    act.completed_at = datetime.now(timezone.utc)
+    act.completed_at = datetime.now(UTC)
     await db.flush()
     await db.refresh(act)
     return ActivityOut.model_validate(act)
 
 
 @router.get(
-    "/views/agenda", response_model=list[ActivityOut],
+    "/views/agenda",
+    response_model=list[ActivityOut],
     dependencies=[require_permissions("activities:read")],
 )
 async def agenda(

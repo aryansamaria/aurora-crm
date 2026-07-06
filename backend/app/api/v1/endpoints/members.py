@@ -1,4 +1,5 @@
 """Members, roles, and invitations management."""
+
 from __future__ import annotations
 
 import uuid
@@ -27,8 +28,12 @@ router = APIRouter(tags=["members"])
 async def _role_out(db: DbSession, role: Role) -> RoleOut:
     perms = await OrganizationService(db).resolve_permissions_for_role(role)
     return RoleOut(
-        id=role.id, created_at=role.created_at, updated_at=role.updated_at,
-        name=role.name, description=role.description, is_system=role.is_system,
+        id=role.id,
+        created_at=role.created_at,
+        updated_at=role.updated_at,
+        name=role.name,
+        description=role.description,
+        is_system=role.is_system,
         permissions=perms,
     )
 
@@ -36,7 +41,9 @@ async def _role_out(db: DbSession, role: Role) -> RoleOut:
 # --- permission catalog --------------------------------------------------
 @router.get("/permissions", tags=["members"])
 async def list_permissions(ctx: OrgAuth) -> list[dict]:
-    return [{"key": k, "description": v, "category": k.split(":")[0]} for k, v in PERMISSIONS.items()]
+    return [
+        {"key": k, "description": v, "category": k.split(":")[0]} for k, v in PERMISSIONS.items()
+    ]
 
 
 # --- members -------------------------------------------------------------
@@ -52,9 +59,13 @@ async def list_members(ctx: OrgAuth, db: DbSession) -> list[MembershipOut]:
         role_out = await _role_out(db, m.role) if m.role else None
         out.append(
             MembershipOut(
-                id=m.id, created_at=m.created_at, updated_at=m.updated_at,
-                status=m.status, is_default=m.is_default,
-                user=m.user, role=role_out,
+                id=m.id,
+                created_at=m.created_at,
+                updated_at=m.updated_at,
+                status=m.status,
+                is_default=m.is_default,
+                user=m.user,
+                role=role_out,
             )
         )
     return out
@@ -74,8 +85,13 @@ async def update_member(
     await m.awaitable_attrs.user
     role_out = await _role_out(db, m.role) if m.role else None
     return MembershipOut(
-        id=m.id, created_at=m.created_at, updated_at=m.updated_at,
-        status=m.status, is_default=m.is_default, user=m.user, role=role_out,
+        id=m.id,
+        created_at=m.created_at,
+        updated_at=m.updated_at,
+        status=m.status,
+        is_default=m.is_default,
+        user=m.user,
+        role=role_out,
     )
 
 
@@ -84,9 +100,7 @@ async def update_member(
     response_model=MessageResponse,
     dependencies=[require_permissions("members:manage")],
 )
-async def remove_member(
-    membership_id: uuid.UUID, ctx: OrgAuth, db: DbSession
-) -> MessageResponse:
+async def remove_member(membership_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> MessageResponse:
     svc = MembersService(db)
     m = await svc.get_membership(ctx.organization_id, membership_id)
     await svc.remove_member(m)

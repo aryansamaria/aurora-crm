@@ -1,4 +1,5 @@
 """Audit logging and API key models."""
+
 from __future__ import annotations
 
 import uuid

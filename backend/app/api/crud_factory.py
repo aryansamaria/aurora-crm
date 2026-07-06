@@ -4,6 +4,7 @@ Each generated router provides list (paginated/filtered/sortable/searchable),
 retrieve, create, update, soft-delete, and restore, with tenant scoping, owner
 and creator injection, and audit logging applied uniformly.
 """
+
 import uuid
 from typing import Any
 
@@ -99,9 +100,7 @@ def build_crud_router(
         status_code=status.HTTP_201_CREATED,
         dependencies=[require_permissions(write_perm)],
     )
-    async def create_item(
-        payload: create_schema, ctx: OrgAuth, db: DbSession
-    ) -> Any:
+    async def create_item(payload: create_schema, ctx: OrgAuth, db: DbSession) -> Any:
         data = payload.model_dump(exclude_unset=True)
         data["organization_id"] = ctx.organization_id
         if hasattr(model, "created_by_id"):
@@ -110,8 +109,12 @@ def build_crud_router(
             data["owner_id"] = ctx.user.id
         obj = await _Repo(db).create(**data)
         await AuditService(db).record(
-            action=AuditAction.CREATE, actor_id=ctx.user.id, actor_email=ctx.user.email,
-            organization_id=ctx.organization_id, entity_type=etype, entity_id=obj.id,
+            action=AuditAction.CREATE,
+            actor_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            organization_id=ctx.organization_id,
+            entity_type=etype,
+            entity_id=obj.id,
             summary=f"Created {etype}",
         )
         return _serialize(obj)
@@ -132,14 +135,20 @@ def build_crud_router(
         await db.flush()
         await db.refresh(obj)
         await AuditService(db).record(
-            action=AuditAction.UPDATE, actor_id=ctx.user.id, actor_email=ctx.user.email,
-            organization_id=ctx.organization_id, entity_type=etype, entity_id=obj.id,
-            summary=f"Updated {etype}", changes={k: str(v) for k, v in changes.items()},
+            action=AuditAction.UPDATE,
+            actor_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            organization_id=ctx.organization_id,
+            entity_type=etype,
+            entity_id=obj.id,
+            summary=f"Updated {etype}",
+            changes={k: str(v) for k, v in changes.items()},
         )
         return _serialize(obj)
 
     @router.delete(
-        "/{item_id}", response_model=MessageResponse,
+        "/{item_id}",
+        response_model=MessageResponse,
         dependencies=[require_permissions(delete_perm)],
     )
     async def delete_item(item_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> MessageResponse:
@@ -149,14 +158,19 @@ def build_crud_router(
             raise NotFoundError(f"{etype.title()} not found")
         await repo.soft_delete(obj)
         await AuditService(db).record(
-            action=AuditAction.DELETE, actor_id=ctx.user.id, actor_email=ctx.user.email,
-            organization_id=ctx.organization_id, entity_type=etype, entity_id=item_id,
+            action=AuditAction.DELETE,
+            actor_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            organization_id=ctx.organization_id,
+            entity_type=etype,
+            entity_id=item_id,
             summary=f"Deleted {etype}",
         )
         return MessageResponse(message=f"{etype.title()} deleted")
 
     @router.post(
-        "/{item_id}/restore", response_model=out_schema,
+        "/{item_id}/restore",
+        response_model=out_schema,
         dependencies=[require_permissions(write_perm)],
     )
     async def restore_item(item_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> Any:

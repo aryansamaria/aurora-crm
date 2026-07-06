@@ -1,4 +1,5 @@
 """Authentication endpoints: signup, login, tokens, verification, MFA, magic link."""
+
 from __future__ import annotations
 
 import io
@@ -67,8 +68,10 @@ async def login(
         user = await svc.authenticate(payload.email, payload.password)
     except AuthenticationError:
         await audit.record(
-            action=AuditAction.LOGIN_FAILED, actor_email=payload.email.lower(),
-            summary="Failed login attempt", **meta,
+            action=AuditAction.LOGIN_FAILED,
+            actor_email=payload.email.lower(),
+            summary="Failed login attempt",
+            **meta,
         )
         raise
 
@@ -77,8 +80,12 @@ async def login(
 
     org_id = await svc.resolve_login_org(user, payload.organization_id)
     await audit.record(
-        action=AuditAction.LOGIN, actor_id=user.id, actor_email=user.email,
-        organization_id=org_id, summary="User logged in", **meta,
+        action=AuditAction.LOGIN,
+        actor_id=user.id,
+        actor_email=user.email,
+        organization_id=org_id,
+        summary="User logged in",
+        **meta,
     )
     return await svc.issue_token_pair(user, org_id, **meta)
 

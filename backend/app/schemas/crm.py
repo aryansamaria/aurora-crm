@@ -1,4 +1,5 @@
-"""CRM core schemas: companies, contacts, leads, pipelines, opportunities, activities, notes, tags."""
+"""CRM core schemas: companies, contacts, leads, pipelines, opportunities, activities."""
+
 from __future__ import annotations
 
 import uuid

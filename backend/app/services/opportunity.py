@@ -1,8 +1,9 @@
 """Pipeline, stage, and opportunity business logic (kanban, move, win/lose, forecast)."""
+
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -30,7 +31,11 @@ class PipelineService:
 
     async def get_pipeline(self, org_id: uuid.UUID, pipeline_id: uuid.UUID) -> Pipeline:
         pipeline = await self.session.get(Pipeline, pipeline_id)
-        if pipeline is None or pipeline.organization_id != org_id or pipeline.deleted_at is not None:
+        if (
+            pipeline is None
+            or pipeline.organization_id != org_id
+            or pipeline.deleted_at is not None
+        ):
             raise NotFoundError("Pipeline not found")
         await pipeline.awaitable_attrs.stages
         return pipeline
@@ -44,8 +49,11 @@ class PipelineService:
             select(func.count()).select_from(Pipeline).where(Pipeline.organization_id == org_id)
         )
         pipeline = Pipeline(
-            organization_id=org_id, name=name, description=description,
-            is_default=is_default, position=int(count or 0),
+            organization_id=org_id,
+            name=name,
+            description=description,
+            is_default=is_default,
+            position=int(count or 0),
         )
         self.session.add(pipeline)
         await self.session.flush()
@@ -60,16 +68,27 @@ class PipelineService:
             p.is_default = False
 
     async def add_stage(
-        self, pipeline: Pipeline, *, name: str, probability: int, color: str,
-        is_won: bool, is_lost: bool, position: int | None,
+        self,
+        pipeline: Pipeline,
+        *,
+        name: str,
+        probability: int,
+        color: str,
+        is_won: bool,
+        is_lost: bool,
+        position: int | None,
     ) -> Stage:
         if position is None:
             position = len(pipeline.stages)
         stage = Stage(
             organization_id=pipeline.organization_id,
             pipeline_id=pipeline.id,
-            name=name, probability=probability, color=color,
-            is_won=is_won, is_lost=is_lost, position=position,
+            name=name,
+            probability=probability,
+            color=color,
+            is_won=is_won,
+            is_lost=is_lost,
+            position=position,
         )
         self.session.add(stage)
         await self.session.flush()
@@ -96,7 +115,7 @@ class PipelineService:
         )
         if open_count:
             raise ConflictError("Cannot delete a stage that still contains opportunities")
-        stage.deleted_at = datetime.now(timezone.utc)
+        stage.deleted_at = datetime.now(UTC)
         await self.session.flush()
 
 
@@ -132,8 +151,13 @@ class OpportunityService:
             total = sum((c.amount or Decimal(0)) for c in cards)
             weighted = sum((c.expected_revenue for c in cards), Decimal(0))
             columns.append(
-                {"stage": stage, "cards": cards, "total_amount": total,
-                 "weighted_amount": weighted, "count": len(cards)}
+                {
+                    "stage": stage,
+                    "cards": cards,
+                    "total_amount": total,
+                    "weighted_amount": weighted,
+                    "count": len(cards),
+                }
             )
         return columns
 
@@ -148,10 +172,10 @@ class OpportunityService:
         opp.probability = stage.probability
         if stage.is_won:
             opp.status = OpportunityStatus.WON
-            opp.closed_at = datetime.now(timezone.utc)
+            opp.closed_at = datetime.now(UTC)
         elif stage.is_lost:
             opp.status = OpportunityStatus.LOST
-            opp.closed_at = datetime.now(timezone.utc)
+            opp.closed_at = datetime.now(UTC)
         else:
             opp.status = OpportunityStatus.OPEN
             opp.closed_at = None
@@ -165,20 +189,18 @@ class OpportunityService:
         opp.status = OpportunityStatus.WON
         opp.probability = 100
         opp.win_reason = win_reason
-        opp.closed_at = datetime.now(timezone.utc)
+        opp.closed_at = datetime.now(UTC)
         await self.session.flush()
         return opp
 
-    async def lose(
-        self, opp: Opportunity, lost_reason_id: uuid.UUID | None
-    ) -> Opportunity:
+    async def lose(self, opp: Opportunity, lost_reason_id: uuid.UUID | None) -> Opportunity:
         lost_stage = await self._terminal_stage(opp.pipeline_id, won=False)
         if lost_stage:
             opp.stage_id = lost_stage.id
         opp.status = OpportunityStatus.LOST
         opp.probability = 0
         opp.lost_reason_id = lost_reason_id
-        opp.closed_at = datetime.now(timezone.utc)
+        opp.closed_at = datetime.now(UTC)
         await self.session.flush()
         return opp
 
@@ -238,15 +260,13 @@ class OpportunityService:
         open_stmt = select(
             func.count(),
             func.coalesce(func.sum(Opportunity.amount), 0),
-            func.coalesce(
-                func.sum(Opportunity.amount * Opportunity.probability / 100), 0
-            ),
+            func.coalesce(func.sum(Opportunity.amount * Opportunity.probability / 100), 0),
         ).where(*conditions, Opportunity.status == OpportunityStatus.OPEN)
         open_count, open_total, weighted = (await self.session.execute(open_stmt)).one()
 
-        won_stmt = select(
-            func.count(), func.coalesce(func.sum(Opportunity.amount), 0)
-        ).where(*conditions, Opportunity.status == OpportunityStatus.WON)
+        won_stmt = select(func.count(), func.coalesce(func.sum(Opportunity.amount), 0)).where(
+            *conditions, Opportunity.status == OpportunityStatus.WON
+        )
         won_count, won_total = (await self.session.execute(won_stmt)).one()
 
         lost_stmt = select(func.count()).where(

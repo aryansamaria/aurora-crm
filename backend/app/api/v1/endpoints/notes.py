@@ -1,7 +1,9 @@
 """Note endpoints scoped to a related entity."""
+
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy import select
@@ -37,7 +39,9 @@ async def list_notes(
 
 
 @router.post(
-    "", response_model=NoteOut, status_code=status.HTTP_201_CREATED,
+    "",
+    response_model=NoteOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[require_permissions("contacts:write")],
 )
 async def create_note(payload: NoteCreate, ctx: OrgAuth, db: DbSession) -> NoteOut:
@@ -73,15 +77,16 @@ async def update_note(
 
 
 @router.delete(
-    "/{note_id}", response_model=MessageResponse,
+    "/{note_id}",
+    response_model=MessageResponse,
     dependencies=[require_permissions("contacts:write")],
 )
 async def delete_note(note_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> MessageResponse:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     note = await db.get(Note, note_id)
     if note is None or note.organization_id != ctx.organization_id or note.deleted_at is not None:
         raise NotFoundError("Note not found")
-    note.deleted_at = datetime.now(timezone.utc)
+    note.deleted_at = datetime.now(UTC)
     await db.flush()
     return MessageResponse(message="Note deleted")

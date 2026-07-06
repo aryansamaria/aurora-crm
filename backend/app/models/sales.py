@@ -1,4 +1,5 @@
 """Sales entities: products, price books, quotes, orders, invoices, line items."""
+
 from __future__ import annotations
 
 import uuid
@@ -46,7 +47,7 @@ class PriceBook(Base, OrgScopedMixin):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    entries: Mapped[list["PriceBookEntry"]] = relationship(
+    entries: Mapped[list[PriceBookEntry]] = relationship(
         back_populates="price_book", cascade="all, delete-orphan"
     )
 
@@ -62,7 +63,7 @@ class PriceBookEntry(Base, OrgScopedMixin):
         PG_UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), index=True
     )
     unit_price: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
-    price_book: Mapped["PriceBook"] = relationship(back_populates="entries")
+    price_book: Mapped[PriceBook] = relationship(back_populates="entries")
 
 
 class _LineItemBase:
@@ -108,7 +109,9 @@ class Quote(Base, OrgScopedMixin, OwnedMixin):
     company_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True
     )
-    status: Mapped[QuoteStatus] = mapped_column(String(15), default=QuoteStatus.DRAFT, nullable=False)
+    status: Mapped[QuoteStatus] = mapped_column(
+        String(15), default=QuoteStatus.DRAFT, nullable=False
+    )
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -117,8 +120,10 @@ class Quote(Base, OrgScopedMixin, OwnedMixin):
     tax_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
     grand_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
 
-    items: Mapped[list["QuoteLineItem"]] = relationship(
-        back_populates="quote", cascade="all, delete-orphan", order_by="QuoteLineItem.position",
+    items: Mapped[list[QuoteLineItem]] = relationship(
+        back_populates="quote",
+        cascade="all, delete-orphan",
+        order_by="QuoteLineItem.position",
         lazy="selectin",
     )
 
@@ -143,7 +148,7 @@ class QuoteLineItem(Base, OrgScopedMixin):
     discount_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     tax_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    quote: Mapped["Quote"] = relationship(back_populates="items")
+    quote: Mapped[Quote] = relationship(back_populates="items")
 
 
 class SalesOrder(Base, OrgScopedMixin, OwnedMixin):
@@ -159,7 +164,9 @@ class SalesOrder(Base, OrgScopedMixin, OwnedMixin):
     company_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True
     )
-    status: Mapped[OrderStatus] = mapped_column(String(15), default=OrderStatus.DRAFT, nullable=False)
+    status: Mapped[OrderStatus] = mapped_column(
+        String(15), default=OrderStatus.DRAFT, nullable=False
+    )
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     order_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -168,8 +175,10 @@ class SalesOrder(Base, OrgScopedMixin, OwnedMixin):
     tax_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
     grand_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
 
-    items: Mapped[list["OrderLineItem"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", order_by="OrderLineItem.position",
+    items: Mapped[list[OrderLineItem]] = relationship(
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="OrderLineItem.position",
         lazy="selectin",
     )
 
@@ -194,7 +203,7 @@ class OrderLineItem(Base, OrgScopedMixin):
     discount_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     tax_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    order: Mapped["SalesOrder"] = relationship(back_populates="items")
+    order: Mapped[SalesOrder] = relationship(back_populates="items")
 
 
 class Invoice(Base, OrgScopedMixin, OwnedMixin):
@@ -224,9 +233,11 @@ class Invoice(Base, OrgScopedMixin, OwnedMixin):
     tax_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
     grand_total: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0, nullable=False)
 
-    items: Mapped[list["InvoiceLineItem"]] = relationship(
-        back_populates="invoice", cascade="all, delete-orphan",
-        order_by="InvoiceLineItem.position", lazy="selectin",
+    items: Mapped[list[InvoiceLineItem]] = relationship(
+        back_populates="invoice",
+        cascade="all, delete-orphan",
+        order_by="InvoiceLineItem.position",
+        lazy="selectin",
     )
 
     def recalculate(self) -> None:
@@ -254,4 +265,4 @@ class InvoiceLineItem(Base, OrgScopedMixin):
     discount_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     tax_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    invoice: Mapped["Invoice"] = relationship(back_populates="items")
+    invoice: Mapped[Invoice] = relationship(back_populates="items")

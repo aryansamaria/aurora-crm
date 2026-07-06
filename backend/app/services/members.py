@@ -1,8 +1,9 @@
 """Membership, role, and invitation management."""
+
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,11 @@ class MembersService:
 
     # --- roles -----------------------------------------------------------
     async def list_roles(self, org_id: uuid.UUID) -> list[Role]:
-        stmt = select(Role).where(Role.organization_id == org_id).order_by(Role.is_system.desc(), Role.name)
+        stmt = (
+            select(Role)
+            .where(Role.organization_id == org_id)
+            .order_by(Role.is_system.desc(), Role.name)
+        )
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def get_role(self, org_id: uuid.UUID, role_id: uuid.UUID) -> Role:
@@ -65,7 +70,12 @@ class MembersService:
         return role
 
     async def update_role(
-        self, role: Role, *, name: str | None, description: str | None, permissions: list[str] | None
+        self,
+        role: Role,
+        *,
+        name: str | None,
+        description: str | None,
+        permissions: list[str] | None,
     ) -> Role:
         if role.is_system:
             raise ValidationError("System roles cannot be modified")
@@ -122,12 +132,17 @@ class MembersService:
         return membership
 
     async def remove_member(self, membership: Membership) -> None:
-        membership.deleted_at = datetime.now(timezone.utc)
+        membership.deleted_at = datetime.now(UTC)
         await self.session.flush()
 
     # --- invitations -----------------------------------------------------
     async def invite(
-        self, org_id: uuid.UUID, *, email: str, role_id: uuid.UUID | None, invited_by: User,
+        self,
+        org_id: uuid.UUID,
+        *,
+        email: str,
+        role_id: uuid.UUID | None,
+        invited_by: User,
         org_name: str,
     ) -> tuple[Invitation, str]:
         email = email.lower()
@@ -162,8 +177,7 @@ class MembersService:
             role_id=role_id,
             token_hash=hash_token(raw),
             invited_by_id=invited_by.id,
-            expires_at=datetime.now(timezone.utc)
-            + timedelta(days=settings.INVITE_TOKEN_EXPIRE_DAYS),
+            expires_at=datetime.now(UTC) + timedelta(days=settings.INVITE_TOKEN_EXPIRE_DAYS),
         )
         self.session.add(invite)
         await self.session.flush()
@@ -207,7 +221,7 @@ class MembersService:
         )
         if inv is None or inv.status != InvitationStatus.PENDING:
             raise ValidationError("Invalid or expired invitation")
-        if inv.expires_at < datetime.now(timezone.utc):
+        if inv.expires_at < datetime.now(UTC):
             inv.status = InvitationStatus.EXPIRED
             await self.session.flush()
             raise ValidationError("This invitation has expired")
@@ -258,6 +272,6 @@ class MembersService:
             membership.role_id = role_id
 
         inv.status = InvitationStatus.ACCEPTED
-        inv.accepted_at = datetime.now(timezone.utc)
+        inv.accepted_at = datetime.now(UTC)
         await self.session.flush()
         return user, inv

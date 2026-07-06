@@ -1,4 +1,5 @@
 """Shared async Redis client and small caching helpers."""
+
 from __future__ import annotations
 
 import json

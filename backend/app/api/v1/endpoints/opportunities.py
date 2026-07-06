@@ -1,9 +1,10 @@
 """Opportunity endpoints: CRUD plus move, win, lose, reopen, duplicate, forecast."""
+
 from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Query
+from fastapi import Query
 
 from app.api.crud_factory import build_crud_router
 from app.api.deps import DbSession, OrgAuth, require_permissions
@@ -31,13 +32,29 @@ router = build_crud_router(
     write_perm="opportunities:write",
     delete_perm="opportunities:delete",
     searchable_fields=("name", "description"),
-    sortable_fields=("name", "created_at", "updated_at", "amount", "expected_close_date", "board_position"),
-    filter_fields=("pipeline_id", "stage_id", "status", "priority", "owner_id", "company_id", "contact_id"),
+    sortable_fields=(
+        "name",
+        "created_at",
+        "updated_at",
+        "amount",
+        "expected_close_date",
+        "board_position",
+    ),
+    filter_fields=(
+        "pipeline_id",
+        "stage_id",
+        "status",
+        "priority",
+        "owner_id",
+        "company_id",
+        "contact_id",
+    ),
 )
 
 
 @router.post(
-    "/{opp_id}/move", response_model=OpportunityOut,
+    "/{opp_id}/move",
+    response_model=OpportunityOut,
     dependencies=[require_permissions("opportunities:write")],
 )
 async def move_opportunity(
@@ -47,18 +64,25 @@ async def move_opportunity(
     opp = await svc.get(ctx.organization_id, opp_id)
     opp = await svc.move(opp, stage_id=payload.stage_id, board_position=payload.board_position)
     await AuditService(db).record(
-        action=AuditAction.UPDATE, actor_id=ctx.user.id, actor_email=ctx.user.email,
-        organization_id=ctx.organization_id, entity_type="opportunity", entity_id=opp.id,
+        action=AuditAction.UPDATE,
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        organization_id=ctx.organization_id,
+        entity_type="opportunity",
+        entity_id=opp.id,
         summary=f"Moved opportunity to stage {payload.stage_id}",
     )
     from app.services.events import emit_event
 
-    await emit_event(db, ctx.organization_id, WebhookEvent.OPPORTUNITY_STAGE_CHANGED, "opportunity", opp.id)
+    await emit_event(
+        db, ctx.organization_id, WebhookEvent.OPPORTUNITY_STAGE_CHANGED, "opportunity", opp.id
+    )
     return OpportunityOut.model_validate(opp)
 
 
 @router.post(
-    "/{opp_id}/win", response_model=OpportunityOut,
+    "/{opp_id}/win",
+    response_model=OpportunityOut,
     dependencies=[require_permissions("opportunities:write")],
 )
 async def win_opportunity(
@@ -74,7 +98,8 @@ async def win_opportunity(
 
 
 @router.post(
-    "/{opp_id}/lose", response_model=OpportunityOut,
+    "/{opp_id}/lose",
+    response_model=OpportunityOut,
     dependencies=[require_permissions("opportunities:write")],
 )
 async def lose_opportunity(
@@ -90,7 +115,8 @@ async def lose_opportunity(
 
 
 @router.post(
-    "/{opp_id}/reopen", response_model=OpportunityOut,
+    "/{opp_id}/reopen",
+    response_model=OpportunityOut,
     dependencies=[require_permissions("opportunities:write")],
 )
 async def reopen_opportunity(opp_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> OpportunityOut:
@@ -101,7 +127,9 @@ async def reopen_opportunity(opp_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> 
 
 
 @router.post(
-    "/{opp_id}/duplicate", response_model=OpportunityOut, status_code=201,
+    "/{opp_id}/duplicate",
+    response_model=OpportunityOut,
+    status_code=201,
     dependencies=[require_permissions("opportunities:write")],
 )
 async def duplicate_opportunity(opp_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> OpportunityOut:

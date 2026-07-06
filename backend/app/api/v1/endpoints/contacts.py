@@ -1,16 +1,16 @@
 """Contact endpoints, including the unified activity/note timeline."""
+
 from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.api.crud_factory import build_crud_router
 from app.api.deps import DbSession, OrgAuth, require_permissions
 from app.core.exceptions import NotFoundError
-from app.models.crm import Activity, Contact
 from app.models.collab import Note
+from app.models.crm import Activity, Contact
 from app.schemas.crm import ContactCreate, ContactOut, ContactUpdate, TimelineItem
 
 router = build_crud_router(
@@ -51,8 +51,11 @@ async def contact_timeline(
     for a in (await db.execute(act_stmt)).scalars():
         items.append(
             TimelineItem(
-                kind="activity", id=a.id, timestamp=a.created_at,
-                title=f"{a.type.title()}: {a.subject}", body=a.notes,
+                kind="activity",
+                id=a.id,
+                timestamp=a.created_at,
+                title=f"{a.type.title()}: {a.subject}",
+                body=a.notes,
                 meta={"status": a.status, "due_at": str(a.due_at) if a.due_at else None},
             )
         )

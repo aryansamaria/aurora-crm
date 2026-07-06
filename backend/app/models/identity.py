@@ -1,4 +1,5 @@
 """Identity & multi-tenancy: users, organizations, memberships, RBAC."""
+
 from __future__ import annotations
 
 import uuid
@@ -26,7 +27,12 @@ from app.models.enums import InvitationStatus, MembershipStatus
 role_permissions = Table(
     "role_permissions",
     Base.metadata,
-    Column("role_id", PG_UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "role_id",
+        PG_UUID(as_uuid=True),
+        ForeignKey("roles.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
     Column(
         "permission_id",
         PG_UUID(as_uuid=True),
@@ -38,8 +44,18 @@ role_permissions = Table(
 team_members = Table(
     "team_members",
     Base.metadata,
-    Column("team_id", PG_UUID(as_uuid=True), ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True),
-    Column("user_id", PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "team_id",
+        PG_UUID(as_uuid=True),
+        ForeignKey("teams.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "user_id",
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
 )
 
 
@@ -66,7 +82,7 @@ class User(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
 
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    memberships: Mapped[list["Membership"]] = relationship(
+    memberships: Mapped[list[Membership]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
 
@@ -87,10 +103,10 @@ class Organization(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
-    memberships: Mapped[list["Membership"]] = relationship(
+    memberships: Mapped[list[Membership]] = relationship(
         back_populates="organization", cascade="all, delete-orphan"
     )
-    roles: Mapped[list["Role"]] = relationship(
+    roles: Mapped[list[Role]] = relationship(
         back_populates="organization", cascade="all, delete-orphan"
     )
 
@@ -114,8 +130,8 @@ class Role(Base, UUIDMixin, TimestampMixin):
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    organization: Mapped["Organization"] = relationship(back_populates="roles")
-    permissions: Mapped[list["Permission"]] = relationship(
+    organization: Mapped[Organization] = relationship(back_populates="roles")
+    permissions: Mapped[list[Permission]] = relationship(
         secondary=role_permissions, lazy="selectin"
     )
 
@@ -141,9 +157,9 @@ class Membership(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     )
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    user: Mapped["User"] = relationship(back_populates="memberships")
-    organization: Mapped["Organization"] = relationship(back_populates="memberships")
-    role: Mapped["Role | None"] = relationship(lazy="selectin")
+    user: Mapped[User] = relationship(back_populates="memberships")
+    organization: Mapped[Organization] = relationship(back_populates="memberships")
+    role: Mapped[Role | None] = relationship(lazy="selectin")
 
 
 class Team(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
@@ -157,7 +173,7 @@ class Team(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     lead_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    members: Mapped[list["User"]] = relationship(secondary=team_members, lazy="selectin")
+    members: Mapped[list[User]] = relationship(secondary=team_members, lazy="selectin")
 
 
 class Invitation(Base, UUIDMixin, TimestampMixin):

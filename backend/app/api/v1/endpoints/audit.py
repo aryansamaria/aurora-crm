@@ -1,4 +1,5 @@
 """Audit log query endpoint."""
+
 from __future__ import annotations
 
 import uuid

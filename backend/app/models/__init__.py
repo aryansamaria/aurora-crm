@@ -1,4 +1,5 @@
 """Import all models so SQLAlchemy's metadata and Alembic see them."""
+
 from app.core.database import Base
 from app.models.audit import ApiKey, AuditLog
 from app.models.automation import (
@@ -13,8 +14,8 @@ from app.models.collab import (
     Attachment,
     CustomFieldDef,
     EntityTag,
-    Notification,
     Note,
+    Notification,
     SavedFilter,
     Tag,
 )

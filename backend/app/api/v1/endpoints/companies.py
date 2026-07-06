@@ -1,9 +1,10 @@
 """Company endpoints."""
+
 from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 from sqlalchemy import select
 
 from app.api.crud_factory import build_crud_router

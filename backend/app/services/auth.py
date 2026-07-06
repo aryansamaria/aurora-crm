@@ -1,8 +1,9 @@
 """Authentication service: signup, login, tokens, MFA, verification, reset."""
+
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +49,7 @@ class AuthService:
                 user_id=user_id,
                 purpose=purpose,
                 token_hash=hash_token(raw),
-                expires_at=datetime.now(timezone.utc) + ttl,
+                expires_at=datetime.now(UTC) + ttl,
             )
         )
         await self.session.flush()
@@ -61,9 +62,9 @@ class AuthService:
         ott = (await self.session.execute(stmt)).scalar_one_or_none()
         if ott is None or ott.consumed_at is not None:
             raise AuthenticationError("Invalid or already used token")
-        if ott.expires_at < datetime.now(timezone.utc):
+        if ott.expires_at < datetime.now(UTC):
             raise AuthenticationError("Token has expired")
-        ott.consumed_at = datetime.now(timezone.utc)
+        ott.consumed_at = datetime.now(UTC)
         await self.session.flush()
         return ott
 
@@ -84,13 +85,12 @@ class AuthService:
             RefreshToken(
                 user_id=user.id,
                 token_hash=hash_token(raw_refresh),
-                expires_at=datetime.now(timezone.utc)
-                + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+                expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
                 user_agent=user_agent,
                 ip_address=ip_address,
             )
         )
-        user.last_login_at = datetime.now(timezone.utc)
+        user.last_login_at = datetime.now(UTC)
         await self.session.flush()
         return TokenPair(
             access_token=access,
@@ -105,7 +105,7 @@ class AuthService:
         token = (await self.session.execute(stmt)).scalar_one_or_none()
         if token is None or token.revoked_at is not None:
             raise AuthenticationError("Invalid refresh token")
-        if token.expires_at < datetime.now(timezone.utc):
+        if token.expires_at < datetime.now(UTC):
             raise AuthenticationError("Refresh token expired")
 
         user = await self.session.get(User, token.user_id)
@@ -113,7 +113,7 @@ class AuthService:
             raise AuthenticationError("User inactive")
 
         # rotate: revoke the used token
-        token.revoked_at = datetime.now(timezone.utc)
+        token.revoked_at = datetime.now(UTC)
         await self.session.flush()
 
         membership = await self.orgs.get_default_membership(user)
@@ -126,7 +126,7 @@ class AuthService:
         stmt = select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_refresh))
         token = (await self.session.execute(stmt)).scalar_one_or_none()
         if token and token.revoked_at is None:
-            token.revoked_at = datetime.now(timezone.utc)
+            token.revoked_at = datetime.now(UTC)
             await self.session.flush()
 
     # --- signup ----------------------------------------------------------
@@ -180,9 +180,7 @@ class AuthService:
             raise AuthenticationError("This account is disabled")
         return user
 
-    async def resolve_login_org(
-        self, user: User, requested: uuid.UUID | None
-    ) -> uuid.UUID | None:
+    async def resolve_login_org(self, user: User, requested: uuid.UUID | None) -> uuid.UUID | None:
         orgs = await self.orgs.get_user_organizations(user)
         org_ids = {o.id for o, _ in orgs}
         if requested and requested in org_ids:
@@ -191,8 +189,9 @@ class AuthService:
         return membership.organization_id if membership else None
 
     def issue_mfa_token(self, user: User) -> str:
-        return create_token(user.id, "magic_link", extra_claims={"mfa": True},
-                            expires_delta=timedelta(minutes=5))
+        return create_token(
+            user.id, "magic_link", extra_claims={"mfa": True}, expires_delta=timedelta(minutes=5)
+        )
 
     async def verify_mfa_token(self, mfa_token: str) -> User:
         try:
@@ -217,7 +216,10 @@ class AuthService:
             subject="Verify your Aurora CRM email",
             html=render_action_email(
                 heading="Confirm your email",
-                body=f"Welcome, {user.full_name}! Please confirm your email address to secure your account.",
+                body=(
+                    f"Welcome, {user.full_name}! Please confirm your "
+                    "email address to secure your account."
+                ),
                 action_label="Verify email",
                 action_url=url,
             ),
@@ -243,7 +245,8 @@ class AuthService:
         if user is None:
             return  # do not leak account existence
         raw = await self._issue_ott(
-            user.id, "password_reset",
+            user.id,
+            "password_reset",
             timedelta(hours=settings.PASSWORD_RESET_TOKEN_EXPIRE_HOURS),
         )
         url = f"{settings.FRONTEND_URL}/reset-password?token={raw}"
@@ -279,7 +282,7 @@ class AuthService:
             RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)
         )
         for token in (await self.session.execute(stmt)).scalars():
-            token.revoked_at = datetime.now(timezone.utc)
+            token.revoked_at = datetime.now(UTC)
 
     # --- magic link ------------------------------------------------------
     async def request_magic_link(self, email: str) -> None:
@@ -346,16 +349,17 @@ class AuthService:
         await self.session.flush()
 
     # --- session ---------------------------------------------------------
-    async def build_session(
-        self, user: User, active_org_id: uuid.UUID | None
-    ) -> SessionResponse:
+    async def build_session(self, user: User, active_org_id: uuid.UUID | None) -> SessionResponse:
         from app.api.deps import _resolve_permissions
         from app.schemas.auth import AuthUser, OrgSummary
 
         orgs = await self.orgs.get_user_organizations(user)
         summaries = [
             OrgSummary(
-                id=o.id, name=o.name, slug=o.slug, logo_url=o.logo_url,
+                id=o.id,
+                name=o.name,
+                slug=o.slug,
+                logo_url=o.logo_url,
                 role=(r.name if r else None),
             )
             for o, r in orgs

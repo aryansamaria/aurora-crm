@@ -1,11 +1,13 @@
 """Organization management and workspace switching."""
+
 from __future__ import annotations
+
+from datetime import UTC
 
 from fastapi import APIRouter
 
 from app.api.deps import Auth, DbSession, OrgAuth, require_permissions
 from app.core.exceptions import PermissionDeniedError
-from app.models.enums import MembershipStatus
 from app.schemas.auth import TokenPair
 from app.schemas.common import MessageResponse
 from app.schemas.organization import (
@@ -74,13 +76,13 @@ async def switch_organization(organization_id: str, ctx: Auth, db: DbSession) ->
     dependencies=[require_permissions("org:manage")],
 )
 async def delete_current_organization(ctx: OrgAuth, db: DbSession) -> MessageResponse:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     svc = OrganizationService(db)
     org = await svc.get_org(ctx.organization_id)
     if org.owner_id != ctx.user.id and not ctx.user.is_superuser:
         raise PermissionDeniedError("Only the owner can delete the organization")
-    org.deleted_at = datetime.now(timezone.utc)
+    org.deleted_at = datetime.now(UTC)
     org.is_active = False
     await db.flush()
     return MessageResponse(message="Organization deleted")

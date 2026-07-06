@@ -1,7 +1,9 @@
 """Pipeline, stage, and kanban board endpoints."""
+
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 
 from fastapi import APIRouter, status
 
@@ -23,32 +25,43 @@ from app.services.opportunity import OpportunityService, PipelineService
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
 
 
-@router.get("", response_model=list[PipelineOut], dependencies=[require_permissions("opportunities:read")])
+@router.get(
+    "", response_model=list[PipelineOut], dependencies=[require_permissions("opportunities:read")]
+)
 async def list_pipelines(ctx: OrgAuth, db: DbSession) -> list[PipelineOut]:
     pipelines = await PipelineService(db).list_pipelines(ctx.organization_id)
     return [PipelineOut.model_validate(p) for p in pipelines]
 
 
 @router.post(
-    "", response_model=PipelineOut, status_code=status.HTTP_201_CREATED,
+    "",
+    response_model=PipelineOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def create_pipeline(payload: PipelineCreate, ctx: OrgAuth, db: DbSession) -> PipelineOut:
     p = await PipelineService(db).create_pipeline(
-        ctx.organization_id, name=payload.name, description=payload.description,
+        ctx.organization_id,
+        name=payload.name,
+        description=payload.description,
         is_default=payload.is_default,
     )
     return PipelineOut.model_validate(p)
 
 
-@router.get("/{pipeline_id}", response_model=PipelineOut, dependencies=[require_permissions("opportunities:read")])
+@router.get(
+    "/{pipeline_id}",
+    response_model=PipelineOut,
+    dependencies=[require_permissions("opportunities:read")],
+)
 async def get_pipeline(pipeline_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> PipelineOut:
     p = await PipelineService(db).get_pipeline(ctx.organization_id, pipeline_id)
     return PipelineOut.model_validate(p)
 
 
 @router.patch(
-    "/{pipeline_id}", response_model=PipelineOut,
+    "/{pipeline_id}",
+    response_model=PipelineOut,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def update_pipeline(
@@ -68,21 +81,24 @@ async def update_pipeline(
 
 
 @router.delete(
-    "/{pipeline_id}", response_model=MessageResponse,
+    "/{pipeline_id}",
+    response_model=MessageResponse,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def delete_pipeline(pipeline_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> MessageResponse:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     p = await PipelineService(db).get_pipeline(ctx.organization_id, pipeline_id)
-    p.deleted_at = datetime.now(timezone.utc)
+    p.deleted_at = datetime.now(UTC)
     await db.flush()
     return MessageResponse(message="Pipeline archived")
 
 
 # --- stages --------------------------------------------------------------
 @router.post(
-    "/{pipeline_id}/stages", response_model=StageOut, status_code=status.HTTP_201_CREATED,
+    "/{pipeline_id}/stages",
+    response_model=StageOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def add_stage(
@@ -91,14 +107,20 @@ async def add_stage(
     svc = PipelineService(db)
     p = await svc.get_pipeline(ctx.organization_id, pipeline_id)
     stage = await svc.add_stage(
-        p, name=payload.name, probability=payload.probability, color=payload.color,
-        is_won=payload.is_won, is_lost=payload.is_lost, position=payload.position,
+        p,
+        name=payload.name,
+        probability=payload.probability,
+        color=payload.color,
+        is_won=payload.is_won,
+        is_lost=payload.is_lost,
+        position=payload.position,
     )
     return StageOut.model_validate(stage)
 
 
 @router.patch(
-    "/{pipeline_id}/stages/{stage_id}", response_model=StageOut,
+    "/{pipeline_id}/stages/{stage_id}",
+    response_model=StageOut,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def update_stage(
@@ -114,7 +136,8 @@ async def update_stage(
 
 
 @router.post(
-    "/{pipeline_id}/stages/reorder", response_model=MessageResponse,
+    "/{pipeline_id}/stages/reorder",
+    response_model=MessageResponse,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def reorder_stages(
@@ -127,7 +150,8 @@ async def reorder_stages(
 
 
 @router.delete(
-    "/{pipeline_id}/stages/{stage_id}", response_model=MessageResponse,
+    "/{pipeline_id}/stages/{stage_id}",
+    response_model=MessageResponse,
     dependencies=[require_permissions("pipelines:manage")],
 )
 async def delete_stage(
@@ -141,7 +165,8 @@ async def delete_stage(
 
 # --- kanban --------------------------------------------------------------
 @router.get(
-    "/{pipeline_id}/board", response_model=KanbanBoard,
+    "/{pipeline_id}/board",
+    response_model=KanbanBoard,
     dependencies=[require_permissions("opportunities:read")],
 )
 async def kanban_board(pipeline_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> KanbanBoard:

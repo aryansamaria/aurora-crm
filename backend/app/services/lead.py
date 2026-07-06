@@ -1,8 +1,9 @@
 """Lead business logic: conversion to contact/company/opportunity, and scoring."""
+
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -119,15 +120,13 @@ class LeadService:
             await self.session.flush()
 
         lead.status = LeadStatus.CONVERTED
-        lead.converted_at = datetime.now(timezone.utc)
+        lead.converted_at = datetime.now(UTC)
         lead.converted_contact_id = contact.id
         lead.converted_opportunity_id = opportunity.id if opportunity else None
         await self.session.flush()
         return contact, company, opportunity
 
-    async def _resolve_pipeline(
-        self, org_id: uuid.UUID, pipeline_id: uuid.UUID | None
-    ) -> Pipeline:
+    async def _resolve_pipeline(self, org_id: uuid.UUID, pipeline_id: uuid.UUID | None) -> Pipeline:
         if pipeline_id:
             pipeline = await self.session.get(Pipeline, pipeline_id)
             if pipeline and pipeline.organization_id == org_id:

@@ -4,9 +4,11 @@ All CRM entities are tenant-scoped and soft-deletable. This base centralizes
 tenant isolation, soft-delete filtering, pagination, sorting, and filtering so
 concrete repositories only declare their model and any bespoke queries.
 """
+
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 from typing import Any, Generic, TypeVar
 
 from sqlalchemy import Select, func, select
@@ -47,7 +49,7 @@ class BaseRepository(Generic[ModelT]):
             if value is None or not hasattr(self.model, field):
                 continue
             column = getattr(self.model, field)
-            if isinstance(value, (list, tuple, set)):
+            if isinstance(value, list | tuple | set):
                 stmt = stmt.where(column.in_(list(value)))
             else:
                 stmt = stmt.where(column == value)
@@ -135,9 +137,9 @@ class BaseRepository(Generic[ModelT]):
 
     async def soft_delete(self, obj: ModelT) -> None:
         if self._is_soft_deletable:
-            from datetime import datetime, timezone
+            from datetime import datetime
 
-            obj.deleted_at = datetime.now(timezone.utc)  # type: ignore[attr-defined]
+            obj.deleted_at = datetime.now(UTC)  # type: ignore[attr-defined]
             await self.session.flush()
         else:
             await self.hard_delete(obj)

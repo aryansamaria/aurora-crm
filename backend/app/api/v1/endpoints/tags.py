@@ -1,7 +1,9 @@
 """Tag management and polymorphic tag assignment."""
+
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy import select
@@ -26,7 +28,9 @@ async def list_tags(ctx: OrgAuth, db: DbSession) -> list[TagOut]:
 
 
 @router.post(
-    "", response_model=TagOut, status_code=status.HTTP_201_CREATED,
+    "",
+    response_model=TagOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[require_permissions("contacts:write")],
 )
 async def create_tag(payload: TagCreate, ctx: OrgAuth, db: DbSession) -> TagOut:
@@ -49,9 +53,7 @@ async def create_tag(payload: TagCreate, ctx: OrgAuth, db: DbSession) -> TagOut:
 @router.patch(
     "/{tag_id}", response_model=TagOut, dependencies=[require_permissions("contacts:write")]
 )
-async def update_tag(
-    tag_id: uuid.UUID, payload: TagUpdate, ctx: OrgAuth, db: DbSession
-) -> TagOut:
+async def update_tag(tag_id: uuid.UUID, payload: TagUpdate, ctx: OrgAuth, db: DbSession) -> TagOut:
     tag = await db.get(Tag, tag_id)
     if tag is None or tag.organization_id != ctx.organization_id or tag.deleted_at is not None:
         raise NotFoundError("Tag not found")
@@ -63,25 +65,25 @@ async def update_tag(
 
 
 @router.delete(
-    "/{tag_id}", response_model=MessageResponse,
+    "/{tag_id}",
+    response_model=MessageResponse,
     dependencies=[require_permissions("contacts:write")],
 )
 async def delete_tag(tag_id: uuid.UUID, ctx: OrgAuth, db: DbSession) -> MessageResponse:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     tag = await db.get(Tag, tag_id)
     if tag is None or tag.organization_id != ctx.organization_id or tag.deleted_at is not None:
         raise NotFoundError("Tag not found")
-    tag.deleted_at = datetime.now(timezone.utc)
-    await db.execute(
-        EntityTag.__table__.delete().where(EntityTag.tag_id == tag_id)
-    )
+    tag.deleted_at = datetime.now(UTC)
+    await db.execute(EntityTag.__table__.delete().where(EntityTag.tag_id == tag_id))
     await db.flush()
     return MessageResponse(message="Tag deleted")
 
 
 @router.post(
-    "/assign", response_model=MessageResponse,
+    "/assign",
+    response_model=MessageResponse,
     dependencies=[require_permissions("contacts:write")],
 )
 async def assign_tag(payload: TagAssign, ctx: OrgAuth, db: DbSession) -> MessageResponse:
@@ -109,7 +111,8 @@ async def assign_tag(payload: TagAssign, ctx: OrgAuth, db: DbSession) -> Message
 
 
 @router.post(
-    "/unassign", response_model=MessageResponse,
+    "/unassign",
+    response_model=MessageResponse,
     dependencies=[require_permissions("contacts:write")],
 )
 async def unassign_tag(payload: TagAssign, ctx: OrgAuth, db: DbSession) -> MessageResponse:
@@ -126,7 +129,8 @@ async def unassign_tag(payload: TagAssign, ctx: OrgAuth, db: DbSession) -> Messa
 
 
 @router.get(
-    "/for-entity", response_model=list[TagOut],
+    "/for-entity",
+    response_model=list[TagOut],
     dependencies=[require_permissions("contacts:read")],
 )
 async def tags_for_entity(
