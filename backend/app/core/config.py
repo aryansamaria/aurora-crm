@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     # --- Database ---
+    # If DATABASE_URL is provided (Render/Railway/Heroku style), it takes
+    # precedence over the individual POSTGRES_* fields.
+    DATABASE_URL: str | None = None
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "aurora"
@@ -48,9 +51,21 @@ class Settings(BaseSettings):
     DB_MAX_OVERFLOW: int = 10
     DB_ECHO: bool = False
 
+    def _normalized_db_url(self, driver: str) -> str | None:
+        if not self.DATABASE_URL:
+            return None
+        url = self.DATABASE_URL
+        for prefix in ("postgresql+asyncpg://", "postgresql+psycopg2://", "postgresql://", "postgres://"):
+            if url.startswith(prefix):
+                return driver + url[len(prefix) :]
+        return url
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
+        override = self._normalized_db_url("postgresql+asyncpg://")
+        if override:
+            return override
         return str(
             PostgresDsn.build(
                 scheme="postgresql+asyncpg",
@@ -65,6 +80,9 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def SYNC_DATABASE_URI(self) -> str:
+        override = self._normalized_db_url("postgresql+psycopg2://")
+        if override:
+            return override
         return str(
             PostgresDsn.build(
                 scheme="postgresql+psycopg2",
@@ -77,6 +95,8 @@ class Settings(BaseSettings):
         )
 
     # --- Redis ---
+    # REDIS_DSN (a full redis:// URL) takes precedence over the discrete fields.
+    REDIS_DSN: str | None = None
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
@@ -85,6 +105,8 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def REDIS_URL(self) -> str:
+        if self.REDIS_DSN:
+            return self.REDIS_DSN
         auth = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
         return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
@@ -95,12 +117,16 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def CELERY_BROKER_URL(self) -> str:
+        if self.REDIS_DSN:
+            return self.REDIS_DSN
         auth = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
         return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.CELERY_BROKER_DB}"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def CELERY_RESULT_BACKEND(self) -> str:
+        if self.REDIS_DSN:
+            return self.REDIS_DSN
         auth = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
         return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.CELERY_RESULT_DB}"
 

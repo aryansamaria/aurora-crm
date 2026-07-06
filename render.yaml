@@ -1,0 +1,70 @@
+# Render Blueprint — deploys the Aurora CRM backend on Render's free tier.
+# Import via Render Dashboard → New → Blueprint (point at this repo).
+#
+# NOTE: Render's free tier covers the web service, Postgres, and Redis (Key
+# Value) below, but NOT background workers/cron — so Celery-driven automation,
+# webhooks, and scheduled jobs are omitted here. The core CRM API runs fully.
+# To enable them, add `type: worker` services on a paid plan.
+
+databases:
+  - name: aurora-db
+    plan: free
+    databaseName: aurora_crm
+    user: aurora
+
+services:
+  - type: redis
+    name: aurora-redis
+    plan: free
+    ipAllowList: [] # internal connections only
+
+  - type: web
+    name: aurora-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    # Bind to Render's $PORT; run migrations + idempotent seed on each boot.
+    dockerCommand: >-
+      sh -c "alembic upgrade head &&
+             python -m app.cli seed --if-empty &&
+             gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 2 -b 0.0.0.0:$PORT --access-logfile -"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aurora-db
+          property: connectionString
+      - key: REDIS_DSN
+        fromService:
+          type: redis
+          name: aurora-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      # Set these two after your frontend is deployed (Vercel URL):
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional SMTP for real emails (leave unset to no-op in dev):
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_TLS
+        value: "true"
+      - key: EMAILS_FROM_EMAIL
+        sync: false
