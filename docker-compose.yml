@@ -24,8 +24,8 @@ services:
     command: redis-server --appendonly yes
     volumes:
       - redisdata:/data
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
+    # Not published to the host by default (avoids clashing with a local Redis on
+    # 6379). Uncomment to expose for debugging: `ports: ["6380:6379"]`.
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -94,9 +94,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+        API_PROXY_URL: http://backend:8000/api
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      API_PROXY_URL: http://backend:8000/api
     depends_on:
       - backend
     ports:

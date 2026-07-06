@@ -16,6 +16,18 @@ import type { DashboardKpis } from "@/lib/types";
 
 const PIE_COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#0ea5e9", "#14b8a6"];
 
+// Shared tooltip styling — themed via CSS vars so text stays legible in dark mode.
+const TOOLTIP = {
+  contentStyle: {
+    borderRadius: 12,
+    border: "1px solid hsl(var(--border))",
+    background: "hsl(var(--popover))",
+    color: "hsl(var(--popover-foreground))",
+  },
+  labelStyle: { color: "hsl(var(--popover-foreground))" },
+  itemStyle: { color: "hsl(var(--popover-foreground))" },
+} as const;
+
 interface FunnelStage { name: string; count: number; total_amount: number; color?: string }
 interface RevenuePoint { month: string; value: number }
 interface SourceCount { label: string; count: number }
@@ -74,7 +86,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} className="fill-muted-foreground" axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12 }} className="fill-muted-foreground" axisLine={false} tickLine={false} tickFormatter={(v) => formatCompactCurrency(v)} />
-                  <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))" }} />
+                  <Tooltip formatter={(v: number) => formatCurrency(v)} {...TOOLTIP} />
                   <Area type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={2} fill="url(#rev)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -93,7 +105,7 @@ export default function DashboardPage() {
                   <Pie data={sources.data} dataKey="count" nameKey="label" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3}>
                     {sources.data.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))" }} />
+                  <Tooltip {...TOOLTIP} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -113,7 +125,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 12 }} className="fill-muted-foreground" axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12 }} className="fill-muted-foreground" axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--popover))" }} />
+                  <Tooltip {...TOOLTIP} />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                     {funnel.data.map((s, i) => <Cell key={i} fill={s.color || PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Bar>
